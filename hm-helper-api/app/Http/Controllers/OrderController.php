@@ -11,7 +11,7 @@ class OrderController extends Controller
     {
         return response()->json(
             OrderMockService::search(
-                $request->input('sites', []),
+                $request->sites(),
                 $request->only(['email', 'key', 'order_ref'])
             )
         );

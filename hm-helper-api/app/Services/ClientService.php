@@ -2,6 +2,12 @@
 
 namespace App\Services;
 
+/**
+ * Mock implementation of the "client info" module.
+ *
+ * A single fake customer (configured in config/hm.php) exists on every site;
+ * any other email/key returns "Client non trouvé".
+ */
 class ClientService
 {
     public function search(array $sites, ?string $email, ?string $key): array
@@ -9,52 +15,50 @@ class ClientService
         $response = [];
 
         foreach ($sites as $site) {
-            if ($this->clientExistsOnSite($site)) {
-                $response[$site] = $this->fakeClient($email);
-            } else {
-                $response[$site] = [
-                    'error' => 'Client non trouvé'
-                ];
-            }
+            $response[$site] = $this->clientExists($email, $key)
+                ? $this->fakeClient($site)
+                : ['message' => 'Client non trouvé'];
         }
 
         return $response;
     }
 
-    private function clientExistsOnSite(string $site): bool
+    private function clientExists(?string $email, ?string $key): bool
     {
-        // Mock rule: client exists only on FR sites
-        return str_contains($site, 'fr');
+        $mock = config('hm.mock');
+
+        return ($email !== null && strcasecmp($email, $mock['client_email']) === 0)
+            || ($key !== null && $key === $mock['client_key']);
     }
 
-    private function fakeClient(?string $email): array
+    private function fakeClient(string $site): array
     {
         return [
-            'status' => [
-                'subscription' => 'subscribed',
+            'statuts' => [
+                'abonnement' => 'actif',
                 'ban' => false,
-                'quarantine' => false,
+                'quarantaine' => false,
             ],
             'dates' => [
-                'signup' => '2023-04-12',
-                'unsubscribe' => null,
-                'resubscribe' => null,
+                'inscription' => '2024-01-15',
+                'desabonnement' => null,
+                'reabonnement' => null,
             ],
-            'affiliate' => 'AFF-239',
-            'orders' => [
-                'count' => rand(1, 20),
-                'ca' => number_format(rand(500, 3000), 2),
+            'activite_commerciale' => [
+                'nombre_commandes' => rand(1, 20),
+                'ca_genere' => round(rand(500, 5000) + rand(0, 99) / 100, 2),
             ],
-            'emails' => [
-                'sent' => rand(100, 500),
-                'opened' => rand(50, 300),
-                'clicked' => rand(10, 120),
+            'activite_emails' => [
+                'envoyes' => rand(20, 200),
+                'ouverts' => rand(10, 150),
+                'cliques' => rand(1, 80),
             ],
-            'profile' => [
-                'email' => $email ?? 'client@example.com',
-                'firstname' => 'John',
-                'lastname' => 'Doe',
-                'country' => 'FR',
+            'profil' => [
+                'prenom' => 'John',
+                'nom' => 'Doe',
+                'email' => config('hm.mock.client_email'),
+                'telephone' => '0600000000',
+                'pays' => strtoupper(substr($site, -2)),
             ],
         ];
     }

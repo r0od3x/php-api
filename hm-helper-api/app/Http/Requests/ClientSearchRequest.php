@@ -14,22 +14,18 @@ class ClientSearchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'api_token' => 'required|string',
-            'sites' => 'required|array|min:1',
-            'email' => 'nullable|email',
-            'key' => 'nullable|string',
+            'email' => ['required_without:key', 'nullable', 'email'],
+            'key' => ['required_without:email', 'nullable', 'string'],
+            'sites' => ['sometimes', 'array'],
+            'sites.*' => ['string'],
         ];
     }
 
-    public function withValidator($validator)
+    /**
+     * Requested sites, or every configured site when none are given.
+     */
+    public function sites(): array
     {
-        $validator->after(function ($validator) {
-            if (!$this->email && !$this->key) {
-                $validator->errors()->add(
-                    'search',
-                    'Email or key is required'
-                );
-            }
-        });
+        return $this->input('sites') ?: config('hm.sites');
     }
 }
